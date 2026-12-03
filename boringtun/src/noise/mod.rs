@@ -1248,11 +1248,11 @@ mod tests {
     use rand_core::{OsRng, RngCore};
 
     fn create_two_tuns() -> (Tunn, Tunn) {
-        let my_secret_key = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+        let my_secret_key = x25519_dalek::StaticSecret::random();
         let my_public_key = x25519_dalek::PublicKey::from(&my_secret_key);
         let my_idx = OsRng.next_u32();
 
-        let their_secret_key = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+        let their_secret_key = x25519_dalek::StaticSecret::random();
         let their_public_key = x25519_dalek::PublicKey::from(&their_secret_key);
         let their_idx = OsRng.next_u32();
 
@@ -1472,11 +1472,11 @@ mod tests {
             0xe4, 0xf5, 0x06, 0x17, 0x28, 0x39, 0x4a, 0x5b,
         ];
 
-        let my_secret_key = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+        let my_secret_key = x25519_dalek::StaticSecret::random();
         let my_public_key = x25519_dalek::PublicKey::from(&my_secret_key);
         let my_idx = OsRng.next_u32();
 
-        let their_secret_key = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+        let their_secret_key = x25519_dalek::StaticSecret::random();
         let their_public_key = x25519_dalek::PublicKey::from(&their_secret_key);
         let their_idx = OsRng.next_u32();
 
@@ -1519,11 +1519,11 @@ mod tests {
         let psk_a: [u8; 32] = [0xaa; 32];
         let psk_b: [u8; 32] = [0xbb; 32];
 
-        let my_secret_key = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+        let my_secret_key = x25519_dalek::StaticSecret::random();
         let my_public_key = x25519_dalek::PublicKey::from(&my_secret_key);
         let my_idx = OsRng.next_u32();
 
-        let their_secret_key = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+        let their_secret_key = x25519_dalek::StaticSecret::random();
         let their_public_key = x25519_dalek::PublicKey::from(&their_secret_key);
         let their_idx = OsRng.next_u32();
 
@@ -1624,11 +1624,11 @@ mod tests {
     fn pq_with_psk() {
         let psk: [u8; 32] = [0x42; 32];
 
-        let my_secret_key = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+        let my_secret_key = x25519_dalek::StaticSecret::random();
         let my_public_key = x25519_dalek::PublicKey::from(&my_secret_key);
         let my_idx = OsRng.next_u32();
 
-        let their_secret_key = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+        let their_secret_key = x25519_dalek::StaticSecret::random();
         let their_public_key = x25519_dalek::PublicKey::from(&their_secret_key);
         let their_idx = OsRng.next_u32();
 
@@ -1995,9 +1995,9 @@ mod tests {
     #[test]
     #[cfg(feature = "pq")]
     fn pq_forged_segment_bad_tag_buffers_nothing() {
-        let my_secret_key = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+        let my_secret_key = x25519_dalek::StaticSecret::random();
         let my_public_key = x25519_dalek::PublicKey::from(&my_secret_key);
-        let their_secret_key = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+        let their_secret_key = x25519_dalek::StaticSecret::random();
         let their_public_key = x25519_dalek::PublicKey::from(&their_secret_key);
         let mut a = Tunn::new(
             my_secret_key,
@@ -2047,9 +2047,9 @@ mod tests {
     #[test]
     #[cfg(feature = "pq")]
     fn pq_truncate_retype_rejected_without_timestamp_burn() {
-        let my_secret_key = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+        let my_secret_key = x25519_dalek::StaticSecret::random();
         let my_public_key = x25519_dalek::PublicKey::from(&my_secret_key);
-        let their_secret_key = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+        let their_secret_key = x25519_dalek::StaticSecret::random();
         let their_public_key = x25519_dalek::PublicKey::from(&their_secret_key);
         let mut a = Tunn::new(
             my_secret_key,
@@ -2088,9 +2088,9 @@ mod tests {
     #[test]
     #[cfg(feature = "pq")]
     fn pq_classical_response_rejected_by_guard() {
-        let my_secret_key = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+        let my_secret_key = x25519_dalek::StaticSecret::random();
         let my_public_key = x25519_dalek::PublicKey::from(&my_secret_key);
-        let their_secret_key = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+        let their_secret_key = x25519_dalek::StaticSecret::random();
         let their_public_key = x25519_dalek::PublicKey::from(&their_secret_key);
         let mut a = Tunn::new(
             my_secret_key,
@@ -2128,9 +2128,9 @@ mod tests {
     #[test]
     #[cfg(feature = "pq")]
     fn pq_response_ephemeral_swap_rejected() {
-        let my_secret_key = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+        let my_secret_key = x25519_dalek::StaticSecret::random();
         let my_public_key = x25519_dalek::PublicKey::from(&my_secret_key);
-        let their_secret_key = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+        let their_secret_key = x25519_dalek::StaticSecret::random();
         let their_public_key = x25519_dalek::PublicKey::from(&their_secret_key);
         let mut a = Tunn::new(
             my_secret_key,
@@ -2239,9 +2239,9 @@ mod tests {
     fn pq_segment0_peer_lookup() {
         use crate::noise::handshake::parse_pq_segment0_anon;
 
-        let a_secret = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+        let a_secret = x25519_dalek::StaticSecret::random();
         let a_public = x25519_dalek::PublicKey::from(&a_secret);
-        let b_secret = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+        let b_secret = x25519_dalek::StaticSecret::random();
         let b_public = x25519_dalek::PublicKey::from(&b_secret);
 
         let mut a = Tunn::new(a_secret, b_public, None, None, OsRng.next_u32(), None);
@@ -2328,9 +2328,9 @@ mod tests {
     fn static_auth_pair(mtu_a: u16, mtu_b: u16) -> StaticAuthPair {
         use std::sync::Arc;
 
-        let a_secret = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+        let a_secret = x25519_dalek::StaticSecret::random();
         let a_public = x25519_dalek::PublicKey::from(&a_secret);
-        let b_secret = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+        let b_secret = x25519_dalek::StaticSecret::random();
         let b_public = x25519_dalek::PublicKey::from(&b_secret);
 
         let mut a = Tunn::new(a_secret, b_public, None, None, OsRng.next_u32(), None);

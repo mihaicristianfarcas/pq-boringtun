@@ -13,7 +13,6 @@ use aead::{Aead, Payload};
 use blake2::digest::{FixedOutput, KeyInit};
 use blake2::{Blake2s256, Blake2sMac, Digest};
 use chacha20poly1305::XChaCha20Poly1305;
-use rand_core::OsRng;
 #[cfg(feature = "pq")]
 use ml_kem::{
     kem::Kem, Encapsulate, EncapsulationKey768, KeyExport, MlKem768,
@@ -993,7 +992,7 @@ impl Handshake {
         let mut hash = INITIAL_CHAIN_HASH;
         hash = b2s_hash(&hash, self.params.peer_static_public.as_bytes());
         // initiator.ephemeral_private = DH_GENERATE()
-        let ephemeral_private = x25519::ReusableSecret::random_from_rng(OsRng);
+        let ephemeral_private = x25519::ReusableSecret::random();
         // msg.message_type = 1
         // msg.reserved_zero = { 0, 0, 0 }
         message_type.copy_from_slice(&super::HANDSHAKE_INIT.to_le_bytes());
@@ -1091,7 +1090,7 @@ impl Handshake {
         let (encrypted_nothing, _) = rest.split_at_mut(16);
 
         // responder.ephemeral_private = DH_GENERATE()
-        let ephemeral_private = x25519::ReusableSecret::random_from_rng(OsRng);
+        let ephemeral_private = x25519::ReusableSecret::random();
         let local_index = self.inc_index();
         // msg.message_type = 2
         // msg.reserved_zero = { 0, 0, 0 }
@@ -1181,7 +1180,7 @@ impl Handshake {
         let mut chaining_key = INITIAL_CHAIN_KEY_PQ;
         let mut hash = INITIAL_CHAIN_HASH_PQ;
         hash = b2s_hash(&hash, self.params.peer_static_public.as_bytes());
-        let ephemeral_private = x25519::ReusableSecret::random_from_rng(OsRng);
+        let ephemeral_private = x25519::ReusableSecret::random();
         // msg.message_type = 5 (PQ Init)
         message_type.copy_from_slice(&super::PQ_HANDSHAKE_INIT.to_le_bytes());
         sender_index.copy_from_slice(&local_index.to_le_bytes());
@@ -1377,7 +1376,7 @@ impl Handshake {
         let (mlkem_ct_field, _) = rest.split_at_mut(super::MLKEM768_CT_SIZE);
 
         // Same X25519 steps as format_handshake_response
-        let ephemeral_private = x25519::ReusableSecret::random_from_rng(OsRng);
+        let ephemeral_private = x25519::ReusableSecret::random();
         let local_index = self.inc_index();
         message_type.copy_from_slice(&super::PQ_HANDSHAKE_RESP.to_le_bytes());
         sender_index.copy_from_slice(&local_index.to_le_bytes());
@@ -1627,7 +1626,7 @@ impl Handshake {
         // ---- prefix boundary: everything above authenticates us ----
         let seg_tag_key = b2s_hmac(&chaining_key, LABEL_SEG);
 
-        let ephemeral_private = x25519::ReusableSecret::random_from_rng(OsRng);
+        let ephemeral_private = x25519::ReusableSecret::random();
         unencrypted_ephemeral
             .copy_from_slice(x25519::PublicKey::from(&ephemeral_private).as_bytes());
         hash = b2s_hash(&hash, unencrypted_ephemeral);
@@ -1849,7 +1848,7 @@ impl Handshake {
         let (mlkem_ephemeral_ct, rest) = rest.split_at_mut(super::MLKEM768_CT_SIZE);
         let (mlkem_static_ct, _) = rest.split_at_mut(super::MLKEM768_CT_SIZE);
 
-        let ephemeral_private = x25519::ReusableSecret::random_from_rng(OsRng);
+        let ephemeral_private = x25519::ReusableSecret::random();
         let local_index = self.inc_index();
         message_type.copy_from_slice(&super::PQS_HANDSHAKE_RESP.to_le_bytes());
         sender_index.copy_from_slice(&local_index.to_le_bytes());
@@ -2822,7 +2821,7 @@ mod tests {
     #[cfg(feature = "pq")]
     fn mlkem_static_secret_seed_roundtrip() {
         let mut seed = [0u8; super::super::MLKEM768_SEED_SIZE];
-        rand_core::RngCore::fill_bytes(&mut OsRng, &mut seed);
+        rand_core::RngCore::fill_bytes(&mut rand_core::OsRng, &mut seed);
         let a = MlKemStaticSecret::from_seed(&seed);
         let b = MlKemStaticSecret::from_seed(&seed);
         assert_eq!(a.encapsulation_key_bytes(), b.encapsulation_key_bytes());

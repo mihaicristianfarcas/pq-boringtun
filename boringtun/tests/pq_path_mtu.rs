@@ -128,9 +128,9 @@ fn with_static_auth(f: &mut Fixture) {
 }
 
 fn fixture(mtu_a: u16, mtu_b: u16) -> Fixture {
-    let a_secret = x25519::StaticSecret::random_from_rng(OsRng);
+    let a_secret = x25519::StaticSecret::random();
     let a_public = x25519::PublicKey::from(&a_secret);
-    let b_secret = x25519::StaticSecret::random_from_rng(OsRng);
+    let b_secret = x25519::StaticSecret::random();
     let b_public = x25519::PublicKey::from(&b_secret);
 
     let mut a_tun = Tunn::new(a_secret, b_public, None, None, 1, None);

@@ -50,7 +50,7 @@ struct Responder {
 }
 
 fn responder() -> Responder {
-    let secret = StaticSecret::random_from_rng(OsRng);
+    let secret = StaticSecret::random();
     let public = PublicKey::from(&secret);
     Responder { secret, public }
 }
@@ -58,7 +58,7 @@ fn responder() -> Responder {
 /// One initiation from a fresh, unrelated initiator toward `responder_public`
 fn initiation(responder_public: PublicKey) -> Vec<u8> {
     let mut tun = Tunn::new(
-        StaticSecret::random_from_rng(OsRng),
+        StaticSecret::random(),
         responder_public,
         None,
         None,
@@ -147,7 +147,7 @@ fn static_auth_bench(
     let pool: Vec<Vec<u8>> = (0..POOL)
         .map(|_| {
             let mut tun = Tunn::new(
-                StaticSecret::random_from_rng(OsRng),
+                StaticSecret::random(),
                 r.public,
                 None,
                 None,

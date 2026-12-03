@@ -40,9 +40,9 @@ use x25519_dalek::{PublicKey, StaticSecret};
 type HandshakeInput = (Tunn, Tunn, Vec<u8>, Vec<u8>);
 
 fn make_pair(psk: Option<[u8; 32]>) -> HandshakeInput {
-    let sk_a = StaticSecret::random_from_rng(OsRng);
+    let sk_a = StaticSecret::random();
     let pk_a = PublicKey::from(&sk_a);
-    let sk_b = StaticSecret::random_from_rng(OsRng);
+    let sk_b = StaticSecret::random();
     let pk_b = PublicKey::from(&sk_b);
     let idx_a = OsRng.next_u32();
     let idx_b = OsRng.next_u32();
