@@ -540,6 +540,11 @@ pub struct Handshake {
 #[derive(Default)]
 struct Cookies {
     last_mac1: Option<[u8; 16]>,
+    /// Per-segment mac1 values of the last segmented PQ handshake message, so a
+    /// cookie reply triggered by segment 0 or any later segment can be
+    /// decrypted.
+    #[cfg(feature = "pq")]
+    seg_mac1s: [Option<[u8; 16]>; super::PQ_MAX_SEGMENTS],
     index: u32,
     write_cookie: Option<[u8; 16]>,
 }
@@ -906,15 +911,26 @@ impl Handshake {
         }
         // msg.encrypted_cookie = XAEAD(HASH(LABEL_COOKIE || responder.static_public), msg.nonce, cookie, last_received_msg.mac1)
         let key = b2s_hash(LABEL_COOKIE, self.params.peer_static_public.as_bytes()); // TODO: pre-compute
-
-        let payload = Payload {
-            aad: &mac1[0..16],
-            msg: packet.encrypted_cookie,
+        let cipher = XChaCha20Poly1305::new_from_slice(&key).unwrap();
+        let decrypt = |aad: &[u8; 16]| {
+            let payload = Payload {
+                aad: &aad[..],
+                msg: packet.encrypted_cookie,
+            };
+            cipher.decrypt(packet.nonce.into(), payload).ok()
         };
-        let plaintext = XChaCha20Poly1305::new_from_slice(&key)
-            .unwrap()
-            .decrypt(packet.nonce.into(), payload)
-            .map_err(|_| WireGuardError::InvalidAeadTag)?;
+
+        let plaintext = decrypt(&mac1);
+        #[cfg(feature = "pq")]
+        let plaintext = plaintext.or_else(|| {
+            self.cookies
+                .seg_mac1s
+                .iter()
+                .flatten()
+                .filter(|seg_mac1| **seg_mac1 != mac1)
+                .find_map(decrypt)
+        });
+        let plaintext = plaintext.ok_or(WireGuardError::InvalidAeadTag)?;
 
         let cookie = plaintext
             .try_into()
@@ -948,6 +964,10 @@ impl Handshake {
 
         self.cookies.index = local_index;
         self.cookies.last_mac1 = Some(msg_mac1);
+        #[cfg(feature = "pq")]
+        {
+            self.cookies.seg_mac1s = [None; super::PQ_MAX_SEGMENTS];
+        }
         Ok(dst)
     }
 
@@ -2241,6 +2261,17 @@ impl Handshake {
             let seg_tag_key = b2s_hmac(&chaining_key, LABEL_SEG);
             verify_pq_seg_tag(&seg_tag_key, packet)?;
 
+            if let Some(existing) = state.pq_partial_resp.as_ref() {
+                if existing.seg_cnt == packet.seg_cnt
+                    && existing.stride == stride
+                    && &existing.buf[..stride] == chunk
+                {
+                    // Slots are write-once; a duplicate segment 0 must not wipe
+                    // already-buffered tail segments.
+                    return Err(WireGuardError::DuplicateCounter);
+                }
+            }
+
             // Only after full segment-0 authentication: allocate the single
             // reassembly buffer, storing the intermediate chain values so
             // assembly does not redo the DHs
@@ -2382,6 +2413,7 @@ impl Handshake {
         if dst.len() < seg_size * (count - 1) + last_size {
             return Err(WireGuardError::DestinationBufferTooSmall);
         }
+        let mut seg_mac1s = [None; super::PQ_MAX_SEGMENTS];
         for i in 0..count {
             let chunk_end = total.min((i + 1) * stride);
             let chunk = &inner[i * stride..chunk_end];
@@ -2397,7 +2429,13 @@ impl Handshake {
             // Standard cookie MACs per segment; hs_id doubles as the
             // sender_idx a cookie reply would reference
             self.append_mac1_and_mac2(hs_id, seg)?;
+            seg_mac1s[i] = self.cookies.last_mac1;
         }
+        // Keep segment 0 as last_mac1 (the segment a rate limiter sees first)
+        // and retain all segments' mac1s so a cookie reply for any segment
+        // decrypts cleanly.
+        self.cookies.last_mac1 = seg_mac1s[0];
+        self.cookies.seg_mac1s = seg_mac1s;
         Ok((count, seg_size, last_size))
     }
 

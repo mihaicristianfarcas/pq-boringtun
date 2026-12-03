@@ -2783,4 +2783,79 @@ mod tests {
             }
         }
     }
+
+    /// Under load, a cookie reply triggered by segment 0 or any later segment
+    /// of a segmented initiation must decrypt cleanly so the initiator can
+    /// retransmit with a valid mac2 and complete the handshake.
+    #[test]
+    #[cfg(feature = "pq")]
+    fn pqs_segmented_cookie_recovery_from_any_segment() {
+        use crate::noise::rate_limiter::RateLimiter;
+        use std::net::Ipv4Addr;
+
+        let src_ip = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 10));
+        for trigger_seg in 0..3usize {
+            let mut p = static_auth_pair(1280, 1280);
+            // Force under-load state on the responder's rate limiter from packet 0
+            let limiter = Arc::new(RateLimiter::new(&p.b_public, 0));
+            let init = initiation_datagrams(&mut p.a);
+            assert_eq!(init.len(), 3);
+
+            // Responder challenges the chosen segment with a cookie reply
+            let mut cookie_buf = vec![0u8; COOKIE_REPLY_SZ];
+            let cookie_reply = match limiter.verify_packet(Some(src_ip), &init[trigger_seg], &mut cookie_buf) {
+                Err(TunnResult::WriteToNetwork(reply)) => reply.to_vec(),
+                other => panic!("expected cookie reply for seg {}, got {:?}", trigger_seg, other),
+            };
+
+            // Initiator must accept the cookie reply regardless of which segment triggered it
+            let mut dst = vec![0u8; 4096];
+            match p.a.decapsulate(Some(src_ip), &cookie_reply, &mut dst) {
+                TunnResult::Done => {}
+                other => panic!(
+                    "initiator failed to decrypt cookie for seg {}: {:?}",
+                    trigger_seg, other
+                ),
+            }
+
+            // Retransmitted initiation now carries valid mac2 on every segment
+            let retry = initiation_datagrams(&mut p.a);
+            assert_eq!(retry.len(), 3);
+            for (i, seg) in retry.iter().enumerate() {
+                assert!(
+                    limiter.verify_packet(Some(src_ip), seg, &mut cookie_buf).is_ok(),
+                    "retry segment {} must pass under-load mac2 check",
+                    i
+                );
+            }
+            let mut resp = vec![];
+            for d in &retry {
+                resp.extend(feed(&mut p.b, d));
+            }
+            assert_eq!(resp.len(), 2);
+            complete_handshake_tail(&mut p.a, &mut p.b, &resp);
+        }
+    }
+
+    /// A duplicate response segment 0 arriving mid-burst must be dropped
+    /// without discarding already-buffered tail segments.
+    #[test]
+    #[cfg(feature = "pq")]
+    fn pq_duplicate_response_seg0_preserves_buffered_segments() {
+        let (mut a, mut b) = create_two_tuns_mtu(576, 576);
+        let init = initiation_datagrams(&mut a);
+        let mut resp = vec![];
+        for d in &init {
+            resp.extend(feed(&mut b, d));
+        }
+        assert_eq!(resp.len(), 3);
+
+        assert!(feed(&mut a, &resp[0]).is_empty());
+        assert!(feed(&mut a, &resp[1]).is_empty());
+        // Duplicate resp[0] must be rejected without wiping resp[1]
+        feed_expect_drop(&mut a, &resp[0]);
+        let keepalive = feed(&mut a, &resp[2]);
+        assert_eq!(keepalive.len(), 1);
+        assert!(feed(&mut b, &keepalive[0]).is_empty());
+    }
 }
